@@ -17,7 +17,9 @@
 #         id-token: write        # the provenance attestation
 #         attestations: write
 #       uses: glitchr-studio/ci/.github/workflows/php-release.yml@<sha>
-#       secrets: inherit         # PACKAGIST_USERNAME / PACKAGIST_TOKEN, when the repository has them
+#       secrets:                 # when the repository has them; by name, inherit stops at the organisation
+#         PACKAGIST_USERNAME: ${{ secrets.PACKAGIST_USERNAME }}
+#         PACKAGIST_TOKEN: ${{ secrets.PACKAGIST_TOKEN }}
 #
 # Both pins are the caller's: this workflow calls nothing of this repository, so a release runs the
 # exact code its package pinned.

@@ -37,7 +37,9 @@ jobs:
     needs: verify
     permissions: {contents: write, id-token: write, attestations: write}
     uses: glitchr-studio/ci/.github/workflows/php-release.yml@<sha>
-    secrets: inherit
+    secrets:   # by name: inherit passes nothing to another organisation's workflow
+      PACKAGIST_USERNAME: ${{ secrets.PACKAGIST_USERNAME }}
+      PACKAGIST_TOKEN: ${{ secrets.PACKAGIST_TOKEN }}
 ```
 
 Callers pin both workflows to a commit of this repository (the provider template does); `@main` follows every change.

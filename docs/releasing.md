@@ -32,14 +32,18 @@ workflows. The process is the same for every package: a tag starts it, and nothi
        needs: verify
        permissions: {contents: write, id-token: write, attestations: write}
        uses: glitchr-studio/ci/.github/workflows/php-release.yml@<commit of this repository>
-       secrets: inherit
+       secrets:   # by name: inherit passes nothing to another organisation's workflow
+         PACKAGIST_USERNAME: ${{ secrets.PACKAGIST_USERNAME }}
+         PACKAGIST_TOKEN: ${{ secrets.PACKAGIST_TOKEN }}
    ```
 
    A provider generated from omni-provider-template has both files already, its `verify` job calling
    `php-package.yml` directly.
 4. The package is on Packagist, submitted once from its GitHub address. Packagist's GitHub integration sees each
    new tag by itself. Without that integration, the repository's secrets `PACKAGIST_USERNAME` and
-   `PACKAGIST_TOKEN` (Settings → Secrets and variables → Actions) let the workflow call `update-package` itself.
+   `PACKAGIST_TOKEN` (Settings → Secrets and variables → Actions; the organisation's secrets do too) let the
+   workflow call `update-package` itself: `release.yml` passes them by name, since `secrets: inherit` gives
+   nothing to a workflow of another organisation.
    With neither, the maintainer calls `update-package` after the release.
 
 ## Each release
