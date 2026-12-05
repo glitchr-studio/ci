@@ -16,8 +16,9 @@
 #   2. PHPUnit (phpunit: false leaves it to the package's own harness);
 #   3. PHPStan with the package's phpstan.neon and its baseline
 #      (phpstan-baseline.neon): what the baseline lists is known, anything new
-#      fails the job. Without a baseline the job writes one, uploads it as the
-#      artifact "phpstan-baseline" and fails: commit it;
+#      fails the job, listed in the log (file:line:message), then annotated.
+#      Without a baseline the job writes one, uploads it as the artifact
+#      "phpstan-baseline" and fails: commit it;
 #   4. the package installed again, without its require-dev, into an empty
 #      project, as a consumer does, with no Composer plugin allowed, then
 #      consumer-script run there and smoke-class autoloaded from it.
@@ -139,7 +140,29 @@ jobs:
             echo "::error::No phpstan-baseline.neon: the artifact phpstan-baseline holds the one this run wrote; commit it at the package root."
             touch .phpstan-baseline-missing
           else
-            $phpstan analyse --no-progress --memory-limit=2G --error-format=github
+            # Nothing beyond the BMP reaches the runner: it cuts a log line at 1,024 UTF-16 units, an annotation at
+            # 4,096 and the telemetry of a step's first three annotations at 256, and an emoji cut in half there (a
+            # lone surrogate) crashes it, the job's log and result lost with it. PHPStan 2.4's github format ends each
+            # message with emoji lines (U+1FAAA the identifier, U+1F4A1 a tip, U+1F527 fixable): they are written
+            # identifier, tip and fix, any other such character as \u{1F642}.
+            bmp_only() {
+              php -r 'echo preg_replace_callback("/[\\x{10000}-\\x{10FFFF}]/u", static fn (array $m): string => match ($m[0]) {
+                "\u{1FAAA}" => "identifier", "\u{1F4A1}" => "tip", "\u{1F527}" => "fix", default => sprintf("\\u{%X}", mb_ord($m[0], "UTF-8")),
+              }, mb_scrub(stream_get_contents(STDIN), "UTF-8"));'
+            }
+            # The violations in the log first, one per line (file:line:message): the step passes or fails on this run.
+            out=$(mktemp)
+            status=0
+            $phpstan analyse --no-progress --memory-limit=2G --error-format=raw --no-ansi > "$out" 2>&1 || status=$?
+            bmp_only < "$out"
+            # Then the same violations as annotations, from the result cache the first run wrote (1: violations; a
+            # crash, 255, has none to annotate).
+            if [ "$status" -eq 1 ]; then
+              echo "::group::Annotations"
+              $phpstan analyse --no-progress --memory-limit=2G --error-format=github 2>/dev/null | bmp_only
+              echo "::endgroup::"
+            fi
+            exit "$status"
           fi
 
       - name: Upload the generated baseline
