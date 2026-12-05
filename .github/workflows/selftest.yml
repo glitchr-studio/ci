@@ -30,7 +30,7 @@ jobs:
             consumer-script: 'OMNIBASE_AUTOLOAD="$PWD/vendor/autoload.php" php "$PACKAGE_DIR/docker/bin/bare"'
           - {repository: glitchr-omnisense/omnibridge, smoke: 'Omnibridge\Runtime'}
           - {repository: glitchr-omnisense/omnibridge-symfony, smoke: 'Omnibridge\Symfony\OmnibridgeBundle'}
-          - {repository: glitchr-omnisense/omnibridge-laravel, smoke: 'Omnibridge\Laravel\OmnibridgeServiceProvider'}
+          - {repository: glitchr-omnisense/omnibridge-laravel, smoke: 'Base\BaseServiceProvider'}
           - {repository: glitchr-omnisense/omnibridge-twig, smoke: 'Omnibridge\Twig\ContractExtension'}
           - {repository: glitchr-omnisense/omnibridge-doctrine, smoke: 'Omnibridge\Doctrine\NamingStrategy'}
           - {repository: glitchr-omnisense/omnibridge-react, smoke: 'Omnibridge\React\Protocol'}
